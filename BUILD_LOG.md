@@ -49,18 +49,26 @@ Build: Muse-only, single coordinator session, 30 Nov 2026 ~08:00–09:00 WIB. BU
    6M is the sweet spot.
 
 ## Verification (practice set, 10 cubes)
-- grade-local (driver process): see below (run after this log was written).
-- Per-instance (bench, verified by replaying each solution on its input cube):
-  i001 16 moves (par 14, 813 pts), i002 19 (15, 699), i003 18 (14, 684),
-  i004 20 (14, 592), i005 17 (16, 909), i006 19 (14, 634), i007 20 (14, 592),
-  i008 19 (15, 699), i009 20 (16, 712), i010 17 (15, 823).
-  Average 18.50 moves, 7157/10000 points → practice score 715,700.
-- House baseline (two-phase 1.0.0, first-solution mode, same practice set):
-  avg 21.80 moves, 5650/10000 points → practice score 565,000.
-  Our entry beats the baseline by 1,507 points (+27%) on the practice set.
-- Determinism: main.ts run twice on practice/input → outputs byte-identical (diff).
-- Repo size: ~30 KB (main.ts + LICENSE + .makefun), far under the 1 MiB cap.
-- Wall time: ~13s local (init ~6s + solve ~7s), well under the 60s wall.
+- grade-local (driver process) on commit 6505f89: status finished, answered 10/10,
+  passed 1, score **715,552**. Per-instance points (x1000): i001 812500, i002 698615,
+  i003 683951, i004 592000, i005 908651, i006 634349, i007 592000, i008 698615,
+  i009 712000, i010 822837. L1 regrade reproduced byte for byte. Size 35,883 bytes
+  over 4 files. result_sha256 10b8a3d836ab01ee48663ef8292e8462474613b34ae719fdab70b6ed2381e0c6.
+  (Local bench rounding gave 715,700; the exact harness score is 715,552.)
+- Per-instance move counts (verified by replaying each solution on its input cube):
+  i001 16 moves (par 14), i002 19 (15), i003 18 (14), i004 20 (14), i005 17 (16),
+  i006 19 (14), i007 20 (14), i008 19 (15), i009 20 (16), i010 17 (15).
+  Average 18.50 moves.
+- House baseline (two-phase 1.0.0, same harness, grade-local): score **564,967**,
+  avg 21.80 moves, passed 1. Our entry beats the baseline by **150,585 points (+27%)**
+  on the practice set.
+- Determinism: main.ts run twice on practice/input → outputs byte-identical (diff);
+  grade-local's L1 regrade also reproduced byte for byte.
+- Repo size: 35,883 bytes (grade-local size count), far under the 1 MiB cap.
+- Wall time: ~13s per execution local (init ~6s + solve ~7s), well under the 60s wall.
+  Note: grade-local warns the local Node is v24.22.1 while the server harness runs
+  v26.13.1, so the local result_sha256 cannot equal the server's — a hash note only;
+  the code uses no version-specific features.
 
 ## Status
 READY to submit on the user's explicit order (not submitted — build only).
