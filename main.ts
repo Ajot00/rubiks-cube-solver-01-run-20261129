@@ -525,6 +525,13 @@ let S_best = null; // best move list found (array of move numbers)
 let S_bestLen = 23; // its length; only strictly shorter solutions replace it
 const S_path = new Int8Array(48);
 
+// Counters for diagnosis (nodes spent in each phase, G1 states reached, phase-2 outcomes).
+let C_n1 = 0;
+let C_n2 = 0;
+let C_g1 = 0;
+let C_p2ok = 0;
+let C_p2fail = 0;
+
 // Phase-1 lower bound: the most of the three pruning tables.
 function dist1(flip, twist, slice) {
   let h = T.sliceFlip[N_SLICE * flip + slice];
@@ -785,13 +792,6 @@ export function solverStats() {
   return { nodesLeft: S_nodes, bestLen: S_bestLen,
     nPhase1: C_n1, nPhase2: C_n2, nG1: C_g1, nP2ok: C_p2ok, nP2fail: C_p2fail };
 }
-
-// Counters for diagnosis (nodes spent in each phase, G1 states reached, phase-2 outcomes).
-let C_n1 = 0;
-let C_n2 = 0;
-let C_g1 = 0;
-let C_p2ok = 0;
-let C_p2fail = 0;
 
 export { solvedCube, cloneCube, isSolved, turnCube, applyMoves, moveName, parseMoves,
   invertMoves, toFacelets, fromFacelets, invertCube, COORD, cornerParity, initTables,
