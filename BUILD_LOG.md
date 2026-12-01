@@ -75,3 +75,21 @@ READY to submit on the user's explicit order (not submitted — build only).
 Known limitation: the search plateaus at ~18.5 avg on the practice set; further
 gains would need symmetry-reduced phase-1 search or pre-moves (min2phase-style),
 which were out of scope for this round.
+
+## R2 — pre-move pass (1 Dec 2026 ~21:30 WIB, user order "Rubik coba siapa tahu dapet solver yg lebih bagus")
+- Lever: min2phase-style pre-moves (re-root the phase-1 tree by solving P(C) for each
+  single move P; P+S solves C). Direct search stalls after its early improvements, so
+  extra nodes buy nothing (12M/cube identical); only a different sample of G1 states helps.
+- Change: after the direct 6-orientation pass, if best > 18, run a pre-move pass
+  (PRE_NODES 12M, 18 pre-moves x 6 orientations, ~111k slice each). Pre-move counted
+  in the total length everywhere (startPhase2 bound, phase1 prune, S_bestLen) so an
+  equal-length pre-move solution can never overwrite the best with oriented-frame moves.
+- Tried and REJECTED: 36M pre-nodes (identical score, 25s wall), pre-move threshold 16
+  (identical score), reversed move-order pass (identical score, 17s wall). Only i002
+  ever improves via pre-moves (19 -> 17).
+- grade-local (driver process) on this main.ts: status finished, answered 10/10,
+  passed 1, score **727,974** (was 715,552, +12,422). Per-instance: i001 16, i002 17,
+  i003 18, i004 20, i005 17, i006 19, i007 20, i008 19, i009 20, i010 17. Avg 18.30.
+  L1 regrade reproduced byte for byte. Size 35,389 bytes over 3 files (repo-pm copy).
+  Wall ~14s local (init ~4s + solve ~10s), well under the 60s wall.
+- Resubmit of this version replaces submission 01a22a69 (715,552).

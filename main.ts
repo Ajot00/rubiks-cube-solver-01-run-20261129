@@ -524,6 +524,7 @@ let S_capStop = false; // set when the orientation's SLICE runs out: stop this o
 let S_best = null; // best move list found (array of move numbers)
 let S_bestLen = 23; // its length; only strictly shorter solutions replace it
 const S_path = new Int8Array(48);
+let S_pre = -1; // current pre-move (move number) or -1 when solving directly
 
 // Counters for diagnosis (nodes spent in each phase, G1 states reached, phase-2 outcomes).
 let C_n1 = 0;
@@ -583,11 +584,15 @@ function startPhase2(d1, urftodlf, urtoul, ubtodf, frtobr, parity, last) {
   C_g1++;
   const sperm = frtobr; // the slice is 0 in G1, so FRtoBR is the sperm
   const d2min = dist2(urtodf, urftodlf, sperm, parity);
-  for (let d2 = d2min; d1 + d2 < S_bestLen; d2++) {
+  // Total length counts the pre-move too: only totals strictly below the best count.
+  const preLen = S_pre >= 0 ? 1 : 0;
+  for (let d2 = d2min; d1 + d2 + preLen < S_bestLen; d2++) {
     if (phase2(d1, d2, urtodf, urftodlf, sperm, parity, last)) {
       C_p2ok++;
-      S_best = Array.from(S_path.subarray(0, d1 + d2));
-      S_bestLen = d1 + d2;
+      S_best = S_pre >= 0
+        ? [S_pre, ...Array.from(S_path.subarray(0, d1 + d2))]
+        : Array.from(S_path.subarray(0, d1 + d2));
+      S_bestLen = d1 + d2 + (S_pre >= 0 ? 1 : 0);
       return;
     }
     if (S_stop || S_capStop) return;
@@ -618,7 +623,7 @@ function phase1(d, togo, flip, twist, frtobr, urftodlf, urtoul, ubtodf, parity, 
     return;
   }
   if (d1 > togo) return;
-  if (d + d1 >= S_bestLen) return; // even the shortest completion cannot beat the best
+  if (d + d1 + (S_pre >= 0 ? 1 : 0) >= S_bestLen) return; // even the shortest completion cannot beat the best
   const next = NEXT1[last];
   for (let k = 0; k < next.length; k++) {
     const m = next[k];
@@ -642,7 +647,8 @@ function solveOrientation(cube) {
   const ubtodf = COORD.UBtoDF.get(cube.ep);
   const parity = cornerParity(cube);
   for (let d1 = 0; d1 < S_bestLen && d1 <= MAX_D1 && !S_stop && !S_capStop; d1++) {
-    phase1(0, d1, flip, twist, frtobr, urftodlf, urtoul, ubtodf, parity, 6);
+    phase1(0, d1, flip, twist, frtobr, urftodlf, urtoul, ubtodf, parity,
+      S_pre >= 0 ? (S_pre / 3) | 0 : 6);
   }
 }
 
@@ -729,6 +735,10 @@ const NODES_PER_CUBE = 6000000;
 // a phase-2 tail, and phase-2 distances under (best - d1) are vanishingly rare past 13.
 const MAX_D1 = 13;
 const MAX_LEN = 22;
+// Pre-move pass (min2phase-style re-root): solve P(C) for each single move P; a
+// solution S for P(C) gives P+S for C. Only runs when the direct best is weak.
+const PRE_NODES = 12000000;
+const PRE_THRESH = 18;
 
 // Solves one cube (facelet string) -> move list, or null when the budget runs out
 // before any solution (then the caller falls back to a longer first-solution search).
@@ -739,6 +749,7 @@ function solveCube(facelets) {
   S_best = null;
   S_bestLen = MAX_LEN + 1;
   S_stop = false;
+  S_pre = -1;
   C_n1 = 0; C_n2 = 0; C_g1 = 0; C_p2ok = 0; C_p2fail = 0;
   const slice = (NODES_PER_CUBE / 6) | 0;
   for (let axis = 0; axis < 3 && !S_stop; axis++) {
@@ -766,6 +777,41 @@ function solveCube(facelets) {
       }
       if (S_bestLen <= 14) break; // at par floor for the shortest par; nothing beats it
     }
+  }
+  // Pre-move pass: re-root the search by solving P(C) for each single move P.
+  if (S_bestLen > PRE_THRESH) {
+    S_nodes = PRE_NODES;
+    S_stop = false;
+    const preSlice = (PRE_NODES / (18 * 6)) | 0;
+    for (let pm = 0; pm < 18 && !S_stop; pm++) {
+      for (let axis = 0; axis < 3 && !S_stop; axis++) {
+        for (let inv = 0; inv < 2 && !S_stop; inv++) {
+          S_cap = preSlice;
+          S_capStop = false;
+          S_pre = pm;
+          let oriented = cube;
+          let s = facelets;
+          if (axis !== 0) {
+            s = orientFacelets(facelets, ROT_PI[axis], ROT_RPOS[axis]);
+            oriented = fromFacelets(s);
+            if (oriented === null) continue;
+          }
+          if (inv === 1) oriented = invertCube(oriented);
+          oriented = cloneCube(oriented);
+          turnCube(oriented, pm);
+          const before = S_bestLen;
+          solveOrientation(oriented);
+          if (S_best !== null && S_bestLen < before) {
+            let back = S_best;
+            if (axis !== 0) back = unorientMoves(back, ROT_PI[axis]);
+            if (inv === 1) back = invertMoves(back);
+            S_best = back;
+          }
+          if (S_bestLen <= 14) break;
+        }
+      }
+    }
+    S_pre = -1;
   }
   return S_best;
 }
